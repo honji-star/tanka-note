@@ -607,9 +607,18 @@
       phrases.forEach((phrase, column) => {
         const x = startX - column * columnGap;
         const chars = [...phrase];
+        const rotateChars = "（）「」『』【】〔〕〈〉《》［］｛｝ー…‥〜～";
         chars.forEach((ch, row) => {
           const y = ay + (row - (chars.length - 1) / 2) * size * 1.55;
-          ctx.fillText(ch, x, y);
+          if (rotateChars.includes(ch)) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(Math.PI / 2);
+            ctx.fillText(ch, 0, 0);
+            ctx.restore();
+          } else {
+            ctx.fillText(ch, x, y);
+          }
         });
       });
     }
