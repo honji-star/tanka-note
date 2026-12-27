@@ -658,7 +658,7 @@
       labels: fields.labels.value.split(/[,、]/).map((v) => v.trim()).filter(Boolean),
       image: {
         paper: fields.paper.value, ink: fields.ink.value,
-        orientation: fields.orientation.value, note: fields.note.value.trim(),
+        orientation: fields.orientation.value,
         veil: Number(fields.veil.value), backgroundDataUrl,
         effect: fields.effect.value,
         layout: fields.layout.value, ratio: fields.ratio.value, fontScale: Number(fields.fontScale.value), subScale: Number(fields.subScale.value), fit: fields.fit.value,
