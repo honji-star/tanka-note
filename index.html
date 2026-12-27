@@ -171,7 +171,7 @@
         <label>候補</label>
         <div id="candidates"></div>
         <button type="button" id="add-candidate">候補を増やす</button>
-        <p class="hint">句の区切りは空白か改行で。完成版に選んだ候補が短冊画像になります。</p>
+        <p class="hint">改行したところで列が変わります。空白は改行にならず、そのまま空きます。完成版に選んだ候補が短冊画像になります。</p>
       </div>
       <div class="row">
         <div class="field">
@@ -581,7 +581,7 @@
     }
     ctx.fillStyle = image.ink || "#23201b";
     const poem = finalText(record) || "（完成版の候補がここに入ります）";
-    const phrases = poem.split(/[\s　\n]+/).filter(Boolean);
+    const phrases = poem.split(/\n+/).map((v) => v.trim()).filter(Boolean);
     const longest = Math.max(...phrases.map((p) => p.length), 1);
     const anchor = {
       "center": [0.5, 0.5], "right": [0.72, 0.5], "left": [0.28, 0.5],
@@ -595,7 +595,7 @@
       ctx.textBaseline = "middle";
       phrases.forEach((phrase, i) => {
         const y = ay + (i - (phrases.length - 1) / 2) * size * 1.9;
-        ctx.fillText(phrase.split("").join(" "), ax, y);
+        ctx.fillText(phrase, ax, y);
       });
     } else {
       const size = Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1)) * ((image.fontScale ?? 100) / 100);
@@ -610,7 +610,9 @@
         const rotateChars = "（）「」『』【】〔〕〈〉《》［］｛｝ー…‥〜～";
         chars.forEach((ch, row) => {
           const y = ay + (row - (chars.length - 1) / 2) * size * 1.55;
-          if (rotateChars.includes(ch)) {
+          if (ch === " " || ch === "　") {
+            // 空白は空きとして扱う
+          } else if (rotateChars.includes(ch)) {
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(Math.PI / 2);
