@@ -216,6 +216,11 @@
             <input id="font-scale" type="range" min="50" max="160" step="5" value="100">
             <p class="hint"><span id="font-scale-value">100</span>%（プレビューで確認できます）</p>
           </div>
+          <div class="field">
+            <label for="sub-scale">お題・ラベルの文字サイズ</label>
+            <input id="sub-scale" type="range" min="50" max="200" step="10" value="100">
+            <p class="hint"><span id="sub-scale-value">100</span>%（10%ずつ調整できます）</p>
+          </div>
         </div>
         <div class="row">
           <div class="field">
@@ -246,10 +251,6 @@
         </div>
         <h3>背景画像と文字</h3>
         <div class="row">
-          <div class="field">
-            <label for="note">付記</label>
-            <input id="note" type="text" placeholder="署名や日付など">
-          </div>
           <div class="field">
             <label for="background">背景画像を選ぶ（アップロード）</label>
             <input id="background" type="file" accept="image/*">
@@ -371,13 +372,13 @@
     paper: document.getElementById("paper"),
     ink: document.getElementById("ink"),
     orientation: document.getElementById("orientation"),
-    note: document.getElementById("note"),
     background: document.getElementById("background"),
     veil: document.getElementById("veil"),
     effect: document.getElementById("effect"),
     layout: document.getElementById("layout"),
     ratio: document.getElementById("ratio"),
     fontScale: document.getElementById("font-scale"),
+    subScale: document.getElementById("sub-scale"),
     fit: document.getElementById("fit"),
     posX: document.getElementById("pos-x"),
     posY: document.getElementById("pos-y"),
@@ -613,7 +614,7 @@
       });
     }
     const base = Math.min(W, H);
-    const subSize = base * 0.042;
+    const subSize = base * 0.042 * ((image.subScale ?? 100) / 100);
     const margin = base * 0.07;
     const bottomLines = [];
     if (record.theme) bottomLines.push(`お題：${record.theme}`);
@@ -660,7 +661,7 @@
         orientation: fields.orientation.value, note: fields.note.value.trim(),
         veil: Number(fields.veil.value), backgroundDataUrl,
         effect: fields.effect.value,
-        layout: fields.layout.value, ratio: fields.ratio.value, fontScale: Number(fields.fontScale.value), fit: fields.fit.value,
+        layout: fields.layout.value, ratio: fields.ratio.value, fontScale: Number(fields.fontScale.value), subScale: Number(fields.subScale.value), fit: fields.fit.value,
         posX: fields.posX.value, posY: fields.posY.value,
         credit: fields.credit.value.trim()
       }
@@ -853,13 +854,14 @@
     fields.paper.value = image.paper || "#ffffff";
     fields.ink.value = image.ink || "#23201b";
     fields.orientation.value = image.orientation || "vertical";
-    fields.note.value = image.note || "";
     fields.veil.value = image.veil ?? 35;
     fields.effect.value = image.effect || "";
     fields.layout.value = image.layout || "center";
     fields.ratio.value = RATIO_SIZE[image.ratio] ? image.ratio : "1:2";
     fields.fontScale.value = image.fontScale ?? 100;
     document.getElementById("font-scale-value").textContent = fields.fontScale.value;
+    fields.subScale.value = image.subScale ?? 100;
+    document.getElementById("sub-scale-value").textContent = fields.subScale.value;
     fields.fit.value = image.fit || "crop";
     fields.posX.value = image.posX || "center";
     fields.posY.value = image.posY || "center";
@@ -900,6 +902,9 @@
   fields.fontScale.addEventListener("input", () => {
     document.getElementById("font-scale-value").textContent = fields.fontScale.value;
   });
+  fields.subScale.addEventListener("input", () => {
+    document.getElementById("sub-scale-value").textContent = fields.subScale.value;
+  });
   form.addEventListener("input", updatePreview);
   form.addEventListener("change", updatePreview);
 
@@ -923,13 +928,13 @@
         paper: fields.paper.value,
         ink: fields.ink.value,
         orientation: fields.orientation.value,
-        note: fields.note.value.trim(),
         veil: Number(fields.veil.value),
         backgroundDataUrl,
         effect: fields.effect.value,
         layout: fields.layout.value,
         ratio: fields.ratio.value,
         fontScale: Number(fields.fontScale.value),
+        subScale: Number(fields.subScale.value),
         fit: fields.fit.value,
         posX: fields.posX.value,
         posY: fields.posY.value,
