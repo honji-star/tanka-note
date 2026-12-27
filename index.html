@@ -221,6 +221,7 @@
           <div class="field">
             <label for="paper">紙色</label>
             <select id="paper">
+              <option value="#ffffff" selected>真っ白</option>
               <option value="#fbf7ec">白練</option>
               <option value="#f6e3e0">桜</option>
               <option value="#e3ebf2">藍白</option>
@@ -504,14 +505,14 @@
     const box = document.createElement("div");
     box.className = "tanzaku";
     const image = record.image || {};
-    box.style.backgroundColor = image.paper || "#fbf7ec";
+    box.style.backgroundColor = image.paper || "#ffffff";
     const ratioSize = RATIO_SIZE[image.ratio] || RATIO_SIZE["1:2"];
     box.style.aspectRatio = `${ratioSize[0]} / ${ratioSize[1]}`;
     if (image.backgroundDataUrl) {
       box.style.backgroundImage = `url(${image.backgroundDataUrl})`;
       const veil = document.createElement("div");
       veil.className = "veil";
-      veil.style.backgroundColor = image.paper || "#fbf7ec";
+      veil.style.backgroundColor = image.paper || "#ffffff";
       veil.style.opacity = String((image.veil ?? 35) / 100);
       box.appendChild(veil);
     }
@@ -546,7 +547,7 @@
   async function drawTanka(ctx, W, H, record) {
     const image = record.image || {};
     const scale = Math.min(W / 1600, H / 900);
-    ctx.fillStyle = image.paper || "#fbf7ec";
+    ctx.fillStyle = image.paper || "#ffffff";
     ctx.fillRect(0, 0, W, H);
     const hasBg = Boolean(image.backgroundDataUrl);
     if (hasBg) {
@@ -573,7 +574,7 @@
       ctx.drawImage(layer, 0, 0);
       ctx.filter = "none";
       ctx.globalAlpha = (image.veil ?? 35) / 100;
-      ctx.fillStyle = image.paper || "#fbf7ec";
+      ctx.fillStyle = image.paper || "#ffffff";
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
@@ -847,7 +848,7 @@
     fields.status.value = record.status;
     fields.memo.value = record.memo || "";
     const image = record.image || {};
-    fields.paper.value = image.paper || "#fbf7ec";
+    fields.paper.value = image.paper || "#ffffff";
     fields.ink.value = image.ink || "#23201b";
     fields.orientation.value = image.orientation || "vertical";
     fields.note.value = image.note || "";
