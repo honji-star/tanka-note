@@ -34,8 +34,31 @@
     font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
     font-size: 16px; line-height: 1.6;
   }
-  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 48px; }
-  @media (min-width: 720px) { main { padding: 48px 24px 64px; } }
+  .layout { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 24px; }
+  @media (min-width: 900px) {
+    .layout { grid-template-columns: 260px minmax(0, 1fr); padding: 40px 24px 64px; align-items: start; }
+    aside { position: sticky; top: 24px; }
+  }
+  main { min-width: 0; }
+  aside {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 16px;
+  }
+  aside h2 { margin-bottom: 4px; }
+  .history { display: grid; gap: 8px; margin-top: 12px; max-height: 60vh; overflow-y: auto; }
+  .history button { text-align: left; font-weight: 400; width: 100%; }
+  .history .when { display: block; font-size: 12px; color: var(--muted); }
+  .history .snippet {
+    display: block; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  fieldset.image-menu {
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px; margin: 0 0 16px;
+  }
+  fieldset.image-menu legend { font-weight: 700; padding: 0 8px; }
+  fieldset.image-menu h3 { font-size: 16px; margin: 16px 0 8px; }
+  fieldset.image-menu h3:first-of-type { margin-top: 0; }
   header { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 24px; }
   h1 {
     font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
@@ -129,6 +152,12 @@
 </style>
 </head>
 <body>
+<div class="layout">
+<aside aria-labelledby="history-title">
+  <h2 id="history-title">履歴</h2>
+  <p class="hint">選ぶとその一首を読み込んで、続きを直せます</p>
+  <div class="history" id="history"></div>
+</aside>
 <main>
   <header>
     <h1>短歌記録</h1>
@@ -168,8 +197,21 @@
         <label for="memo">メモ</label>
         <textarea id="memo" placeholder="背景、気持ち、直したいところ"></textarea>
       </div>
-      <details>
-        <summary>短冊画像の設定</summary>
+      <fieldset class="image-menu">
+        <legend>短冊画像の保存メニュー</legend>
+        <h3>比率と配置</h3>
+        <div class="row">
+          <div class="field">
+            <label for="ratio">画像の比率</label>
+            <select id="ratio">
+              <option value="16:9">横長 16:9</option>
+              <option value="4:3">横 4:3</option>
+              <option value="1:1">正方形 1:1</option>
+              <option value="3:4">縦 3:4</option>
+              <option value="1:2">短冊 1:2</option>
+            </select>
+          </div>
+        </div>
         <div class="row">
           <div class="field">
             <label for="paper">紙色</label>
@@ -196,13 +238,14 @@
             </select>
           </div>
         </div>
+        <h3>背景画像と文字</h3>
         <div class="row">
           <div class="field">
             <label for="note">付記</label>
             <input id="note" type="text" placeholder="署名や日付など">
           </div>
           <div class="field">
-            <label for="background">背景画像</label>
+            <label for="background">背景画像を選ぶ（アップロード）</label>
             <input id="background" type="file" accept="image/*">
             <p class="hint">自分で撮った写真など、使ってよい画像を選んでください</p>
           </div>
@@ -222,16 +265,6 @@
               <option value="invert">ネガポジ反転</option>
               <option value="blur">ぼかし</option>
               <option value="sketch">スケッチ風</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="ratio">画像の比率</label>
-            <select id="ratio">
-              <option value="16:9">横長 16:9</option>
-              <option value="4:3">横 4:3</option>
-              <option value="1:1">正方形 1:1</option>
-              <option value="3:4">縦 3:4</option>
-              <option value="1:2">短冊 1:2</option>
             </select>
           </div>
           <div class="field">
@@ -280,7 +313,12 @@
           <p class="hint">完成版の候補と上の設定で、保存される画像の見え方です</p>
         </div>
         <button type="button" id="clear-background">背景画像を外す</button>
-      </details>
+        <div class="actions" style="margin-top:16px">
+          <button type="button" class="primary" id="save-draft-image">この画像を保存</button>
+          <button type="button" id="share-draft-image">この画像を共有</button>
+        </div>
+        <p class="hint">記録する前でも、いまの完成版と設定で画像を保存できます</p>
+      </fieldset>
       <div class="actions">
         <button type="submit" class="primary" id="submit-button">記録する</button>
         <button type="button" id="cancel-edit" hidden>編集をやめる</button>
@@ -313,6 +351,7 @@
     </div>
   </section>
 </main>
+</div>
 
 <script>
   const STORAGE_KEY = "tanka-note-v1";
@@ -642,8 +681,35 @@
     }
   }
 
+  function renderHistory(records) {
+    const box = document.getElementById("history");
+    box.innerHTML = "";
+    if (records.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "まだ履歴がありません。";
+      box.appendChild(empty);
+      return;
+    }
+    for (const record of records) {
+      const button = document.createElement("button");
+      button.type = "button";
+      const when = document.createElement("span");
+      when.className = "when";
+      const date = (record.createdAt || "").slice(0, 10);
+      when.textContent = [date, record.status, record.theme ? `お題：${record.theme}` : ""].filter(Boolean).join("　");
+      const snippet = document.createElement("span");
+      snippet.className = "snippet";
+      snippet.textContent = finalText(record);
+      button.append(when, snippet);
+      button.addEventListener("click", () => startEdit(record));
+      box.appendChild(button);
+    }
+  }
+
   function render() {
     const records = load();
+    renderHistory(records);
     const query = searchEl.value.trim();
     const status = filterEl.value;
     const visible = records.filter((r) => {
@@ -868,6 +934,8 @@
   cancelButton.addEventListener("click", resetForm);
   searchEl.addEventListener("input", render);
   filterEl.addEventListener("change", render);
+  document.getElementById("save-draft-image").addEventListener("click", () => downloadImage(draftRecord()));
+  document.getElementById("share-draft-image").addEventListener("click", () => shareImage(draftRecord()));
   document.getElementById("export").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(load(), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
