@@ -589,7 +589,10 @@
     }[image.layout] || [0.5, 0.5];
     const ax = W * anchor[0], ay = H * anchor[1];
     if (image.orientation === "horizontal") {
-      const size = Math.min(Math.min(W, H) * 0.08, (W * 0.84) / (longest * 1.18), (H * 0.72) / Math.max(phrases.length * 1.9, 1)) * ((image.fontScale ?? 100) / 100);
+      const size = Math.min(
+        Math.min(Math.min(W, H) * 0.08, (W * 0.84) / (longest * 1.18), (H * 0.72) / Math.max(phrases.length * 1.9, 1)) * ((image.fontScale ?? 100) / 100),
+        (W * 0.92) / (longest * 1.18), (H * 0.86) / Math.max(phrases.length * 1.9, 1)
+      );
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -598,7 +601,10 @@
         ctx.fillText(phrase, ax, y);
       });
     } else {
-      const size = Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1)) * ((image.fontScale ?? 100) / 100);
+      const size = Math.min(
+        Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1)) * ((image.fontScale ?? 100) / 100),
+        (H * 0.88) / (longest * 1.55), (W * 0.92) / (Math.max(phrases.length, 1) * 2.1)
+      );
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
