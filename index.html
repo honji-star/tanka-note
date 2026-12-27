@@ -212,6 +212,13 @@
         </div>
         <div class="row">
           <div class="field">
+            <label for="font-scale">文字サイズ</label>
+            <input id="font-scale" type="range" min="50" max="160" step="5" value="100">
+            <p class="hint"><span id="font-scale-value">100</span>%（プレビューで確認できます）</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
             <label for="paper">紙色</label>
             <select id="paper">
               <option value="#fbf7ec">白練</option>
@@ -369,6 +376,7 @@
     effect: document.getElementById("effect"),
     layout: document.getElementById("layout"),
     ratio: document.getElementById("ratio"),
+    fontScale: document.getElementById("font-scale"),
     fit: document.getElementById("fit"),
     posX: document.getElementById("pos-x"),
     posY: document.getElementById("pos-y"),
@@ -569,9 +577,6 @@
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = image.ink || "#23201b";
-    ctx.lineWidth = Math.max(1, 2 * scale);
-    ctx.strokeRect(36 * scale, 36 * scale, W - 72 * scale, H - 72 * scale);
     ctx.fillStyle = image.ink || "#23201b";
     const poem = finalText(record) || "（完成版の候補がここに入ります）";
     const phrases = poem.split(/[\s　\n]+/).filter(Boolean);
@@ -582,7 +587,7 @@
     }[image.layout] || [0.5, 0.5];
     const ax = W * anchor[0], ay = H * anchor[1];
     if (image.orientation === "horizontal") {
-      const size = Math.min(Math.min(W, H) * 0.08, (W * 0.84) / (longest * 1.18), (H * 0.72) / Math.max(phrases.length * 1.9, 1));
+      const size = Math.min(Math.min(W, H) * 0.08, (W * 0.84) / (longest * 1.18), (H * 0.72) / Math.max(phrases.length * 1.9, 1)) * ((image.fontScale ?? 100) / 100);
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -591,7 +596,7 @@
         ctx.fillText(phrase.split("").join(" "), ax, y);
       });
     } else {
-      const size = Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1));
+      const size = Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1)) * ((image.fontScale ?? 100) / 100);
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -604,6 +609,17 @@
           const y = ay + (row - (chars.length - 1) / 2) * size * 1.55;
           ctx.fillText(ch, x, y);
         });
+      });
+    }
+    const bottomLines = [];
+    if (record.theme) bottomLines.push(`お題：${record.theme}`);
+    if ((record.labels || []).length) bottomLines.push(record.labels.map((l) => `#${l}`).join("　"));
+    if (bottomLines.length) {
+      ctx.font = `${30 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      bottomLines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, H - (72 + (bottomLines.length - 1 - i) * 44) * scale);
       });
     }
     ctx.font = `${30 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
@@ -634,12 +650,14 @@
     return {
       candidates: candidates.map(({ id, text }) => ({ id, text })),
       finalCandidateId: final ? final.id : "",
+      theme: fields.theme.value.trim(),
+      labels: fields.labels.value.split(/[,、]/).map((v) => v.trim()).filter(Boolean),
       image: {
         paper: fields.paper.value, ink: fields.ink.value,
         orientation: fields.orientation.value, note: fields.note.value.trim(),
         veil: Number(fields.veil.value), backgroundDataUrl,
         effect: fields.effect.value,
-        layout: fields.layout.value, ratio: fields.ratio.value, fit: fields.fit.value,
+        layout: fields.layout.value, ratio: fields.ratio.value, fontScale: Number(fields.fontScale.value), fit: fields.fit.value,
         posX: fields.posX.value, posY: fields.posY.value,
         credit: fields.credit.value.trim()
       }
@@ -837,6 +855,8 @@
     fields.effect.value = image.effect || "";
     fields.layout.value = image.layout || "center";
     fields.ratio.value = RATIO_SIZE[image.ratio] ? image.ratio : "1:2";
+    fields.fontScale.value = image.fontScale ?? 100;
+    document.getElementById("font-scale-value").textContent = fields.fontScale.value;
     fields.fit.value = image.fit || "crop";
     fields.posX.value = image.posX || "center";
     fields.posY.value = image.posY || "center";
@@ -874,6 +894,9 @@
     fields.background.value = "";
     updatePreview();
   });
+  fields.fontScale.addEventListener("input", () => {
+    document.getElementById("font-scale-value").textContent = fields.fontScale.value;
+  });
   form.addEventListener("input", updatePreview);
   form.addEventListener("change", updatePreview);
 
@@ -903,6 +926,7 @@
         effect: fields.effect.value,
         layout: fields.layout.value,
         ratio: fields.ratio.value,
+        fontScale: Number(fields.fontScale.value),
         fit: fields.fit.value,
         posX: fields.posX.value,
         posY: fields.posY.value,
