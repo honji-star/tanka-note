@@ -534,7 +534,7 @@
   }
 
   const RATIO_SIZE = {
-    "1:1": [1400, 1400], "3:4": [1200, 1600], "1:2": [800, 1600]
+    "1:1": [2000, 2000], "3:4": [1800, 2400], "1:2": [1200, 2400]
   };
   const EFFECT_FILTER = {
     "grayscale": "grayscale(1)",
@@ -612,27 +612,29 @@
         });
       });
     }
+    const base = Math.min(W, H);
+    const subSize = base * 0.042;
+    const margin = base * 0.07;
     const bottomLines = [];
     if (record.theme) bottomLines.push(`お題：${record.theme}`);
     if ((record.labels || []).length) bottomLines.push(record.labels.map((l) => `#${l}`).join("　"));
+    ctx.textBaseline = "alphabetic";
     if (bottomLines.length) {
-      ctx.font = `${30 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${subSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
       bottomLines.forEach((line, i) => {
-        ctx.fillText(line, W / 2, H - (72 + (bottomLines.length - 1 - i) * 44) * scale);
+        ctx.fillText(line, W / 2, H - margin - (bottomLines.length - 1 - i) * subSize * 1.6);
       });
     }
-    ctx.font = `${30 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
-    ctx.textBaseline = "alphabetic";
     if (image.note) {
+      ctx.font = `${subSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "left";
-      ctx.fillText(image.note, 72 * scale, H - 72 * scale);
+      ctx.fillText(image.note, margin, H - margin);
     }
     if (image.credit) {
-      ctx.font = `${24 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${base * 0.034}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "right";
-      ctx.fillText(image.credit, W - 72 * scale, H - 72 * scale);
+      ctx.fillText(image.credit, W - margin, H - margin);
     }
   }
 
