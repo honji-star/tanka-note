@@ -212,6 +212,80 @@
             <p class="hint">大きいほど紙色が濃く重なります</p>
           </div>
         </div>
+        <div class="row">
+          <div class="field">
+            <label for="preset">背景の絵柄</label>
+            <select id="preset">
+              <option value="">なし（紙色のみ）</option>
+              <option value="starry">星空</option>
+              <option value="sky">青空と雲</option>
+              <option value="sakura">桜</option>
+              <option value="sea">水面</option>
+              <option value="sunset">夕暮れ</option>
+              <option value="forest">森</option>
+              <option value="snow">雪</option>
+              <option value="washi">和紙</option>
+              <option value="watercolor-blue">水彩／青</option>
+              <option value="watercolor-purple">水彩／紫</option>
+            </select>
+            <p class="hint">背景画像を選んだ場合はそちらが優先されます</p>
+          </div>
+          <div class="field">
+            <label for="effect">画像効果</label>
+            <select id="effect">
+              <option value="">効果をつけない</option>
+              <option value="grayscale">グレースケール</option>
+              <option value="sepia">セピア調</option>
+              <option value="invert">ネガポジ反転</option>
+              <option value="blur">ぼかし</option>
+              <option value="sketch">スケッチ風</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="layout">文字の配置</label>
+            <select id="layout">
+              <option value="center">中央</option>
+              <option value="right">右寄せ</option>
+              <option value="left">左寄せ</option>
+              <option value="top">上寄せ</option>
+              <option value="bottom">下寄せ</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="fit">背景画像の合わせ方</label>
+            <select id="fit">
+              <option value="crop">枠にあわせてトリミング</option>
+              <option value="contain">画像全体を表示</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pos-x">背景の横位置</label>
+            <select id="pos-x">
+              <option value="center">中央合わせ</option>
+              <option value="left">左辺合わせ</option>
+              <option value="right">右辺合わせ</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pos-y">背景の縦位置</label>
+            <select id="pos-y">
+              <option value="center">中央合わせ</option>
+              <option value="top">上辺合わせ</option>
+              <option value="bottom">下辺合わせ</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="credit">画像のクレジット（任意）</label>
+          <input id="credit" type="text" placeholder="写真：〇〇 など">
+        </div>
+        <div class="field">
+          <label for="preview">配置プレビュー</label>
+          <canvas id="preview" width="800" height="450" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px"></canvas>
+          <p class="hint">完成版の候補と上の設定で、保存される画像の見え方です</p>
+        </div>
         <button type="button" id="clear-background">背景画像を外す</button>
       </details>
       <div class="actions">
@@ -261,7 +335,14 @@
     orientation: document.getElementById("orientation"),
     note: document.getElementById("note"),
     background: document.getElementById("background"),
-    veil: document.getElementById("veil")
+    veil: document.getElementById("veil"),
+    preset: document.getElementById("preset"),
+    effect: document.getElementById("effect"),
+    layout: document.getElementById("layout"),
+    fit: document.getElementById("fit"),
+    posX: document.getElementById("pos-x"),
+    posY: document.getElementById("pos-y"),
+    credit: document.getElementById("credit")
   };
   const listEl = document.getElementById("list");
   const countEl = document.getElementById("count");
@@ -378,6 +459,7 @@
     editingId = null;
     submitButton.textContent = "記録する";
     cancelButton.hidden = true;
+    if (typeof updatePreview === "function") updatePreview();
   }
 
   function tanzakuPreview(record) {
@@ -385,6 +467,9 @@
     box.className = "tanzaku";
     const image = record.image || {};
     box.style.backgroundColor = image.paper || "#fbf7ec";
+    if (!image.backgroundDataUrl && image.preset && PRESET_CSS[image.preset]) {
+      box.style.backgroundImage = PRESET_CSS[image.preset];
+    }
     if (image.backgroundDataUrl) {
       box.style.backgroundImage = `url(${image.backgroundDataUrl})`;
       const veil = document.createElement("div");
@@ -410,68 +495,214 @@
     return box;
   }
 
-  async function makeImage(record) {
+  const PRESET_CSS = {
+    "starry": "linear-gradient(180deg,#101a33,#2e3a52)",
+    "sky": "linear-gradient(180deg,#a8cdf0,#eef6fd)",
+    "sakura": "linear-gradient(180deg,#f9e8ec,#fdf4f2)",
+    "sea": "linear-gradient(180deg,#7fb3c8,#dceef2)",
+    "sunset": "linear-gradient(180deg,#f2b880,#f7e3c3)",
+    "forest": "linear-gradient(180deg,#5d7a5e,#dfe8d8)",
+    "snow": "linear-gradient(180deg,#dfe9f2,#ffffff)",
+    "washi": "linear-gradient(180deg,#f4ecd9,#efe3c8)",
+    "watercolor-blue": "linear-gradient(135deg,#b9d2e8,#e8f0f7)",
+    "watercolor-purple": "linear-gradient(135deg,#cdbfe4,#f0eaf7)"
+  };
+  function seededRandom(seed) {
+    let t = seed;
+    return () => {
+      t += 0x6D2B79F5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function drawPreset(ctx, W, H, preset) {
+    const rand = seededRandom(preset.length * 7919 + 13);
+    const grad = (stops, horizontal = false) => {
+      const g = horizontal ? ctx.createLinearGradient(0, 0, W, H) : ctx.createLinearGradient(0, 0, 0, H);
+      stops.forEach(([o, c]) => g.addColorStop(o, c));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    };
+    const dots = (n, color, rMin, rMax, alpha) => {
+      ctx.fillStyle = color;
+      for (let i = 0; i < n; i++) {
+        ctx.globalAlpha = alpha * (0.4 + rand() * 0.6);
+        ctx.beginPath();
+        ctx.arc(rand() * W, rand() * H, rMin + rand() * (rMax - rMin), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const blobs = (n, color, alpha) => {
+      ctx.fillStyle = color;
+      for (let i = 0; i < n; i++) {
+        ctx.globalAlpha = alpha * (0.5 + rand() * 0.5);
+        ctx.beginPath();
+        ctx.ellipse(rand() * W, rand() * H, W * (0.08 + rand() * 0.2), H * (0.05 + rand() * 0.14), rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+    if (preset === "starry") { grad([[0, "#101a33"], [1, "#2e3a52"]]); dots(260, "#ffffff", 1, 3, 0.9); }
+    else if (preset === "sky") { grad([[0, "#8fc0ec"], [1, "#eef6fd"]]); blobs(14, "#ffffff", 0.55); }
+    else if (preset === "sakura") { grad([[0, "#f9e3ea"], [1, "#fdf6f2"]]); dots(90, "#eeb7c6", 4, 11, 0.7); }
+    else if (preset === "sea") {
+      grad([[0, "#6fa8c4"], [1, "#dceef2"]]);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      for (let i = 0; i < 26; i++) {
+        ctx.globalAlpha = 0.18 + rand() * 0.3;
+        const y = rand() * H;
+        ctx.beginPath(); ctx.moveTo(rand() * W * 0.6, y); ctx.lineTo(W * (0.5 + rand() * 0.5), y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    else if (preset === "sunset") {
+      grad([[0, "#e8976b"], [0.6, "#f2c184"], [1, "#f7e3c3"]]);
+      ctx.fillStyle = "#fff3d6"; ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(W * 0.72, H * 0.68, H * 0.16, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    else if (preset === "forest") { grad([[0, "#4d6b52"], [1, "#dfe8d8"]]); blobs(20, "#33503a", 0.35); dots(60, "#eef5e2", 2, 6, 0.5); }
+    else if (preset === "snow") { grad([[0, "#d7e5f0"], [1, "#ffffff"]]); dots(180, "#ffffff", 2, 7, 0.95); }
+    else if (preset === "washi") {
+      grad([[0, "#f6efdd"], [1, "#eee0c2"]]);
+      ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 1;
+      for (let i = 0; i < 220; i++) {
+        ctx.globalAlpha = 0.25 + rand() * 0.4;
+        const x = rand() * W, y = rand() * H, a = rand() * Math.PI, l = 14 + rand() * 42;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    else if (preset === "watercolor-blue") { grad([[0, "#a9c8e4"], [1, "#eef4fa"]], true); blobs(12, "#7fa8cf", 0.3); blobs(8, "#ffffff", 0.35); }
+    else if (preset === "watercolor-purple") { grad([[0, "#c2b0dd"], [1, "#f2ecf9"]], true); blobs(12, "#9d86c4", 0.3); blobs(8, "#ffffff", 0.35); }
+  }
+  const EFFECT_FILTER = {
+    "grayscale": "grayscale(1)",
+    "sepia": "sepia(0.85)",
+    "invert": "invert(1)",
+    "blur": "blur(6px)",
+    "sketch": "grayscale(1) contrast(1.5) brightness(1.25)"
+  };
+
+  async function drawTanka(ctx, W, H, record) {
     const image = record.image || {};
-    const canvas = document.createElement("canvas");
-    canvas.width = 1600;
-    canvas.height = 900;
-    const ctx = canvas.getContext("2d");
+    const scale = W / 1600;
     ctx.fillStyle = image.paper || "#fbf7ec";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (image.backgroundDataUrl) {
-      const img = new Image();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = image.backgroundDataUrl;
-      });
-      const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
-      const w = img.width * scale;
-      const h = img.height * scale;
-      ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    ctx.fillRect(0, 0, W, H);
+    const hasBg = Boolean(image.backgroundDataUrl || image.preset);
+    if (hasBg) {
+      const layer = document.createElement("canvas");
+      layer.width = W; layer.height = H;
+      const lctx = layer.getContext("2d");
+      if (image.backgroundDataUrl) {
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = image.backgroundDataUrl;
+        });
+        const fitScale = image.fit === "contain"
+          ? Math.min(W / img.width, H / img.height)
+          : Math.max(W / img.width, H / img.height);
+        const w = img.width * fitScale;
+        const h = img.height * fitScale;
+        const x = image.posX === "left" ? 0 : image.posX === "right" ? W - w : (W - w) / 2;
+        const y = image.posY === "top" ? 0 : image.posY === "bottom" ? H - h : (H - h) / 2;
+        lctx.drawImage(img, x, y, w, h);
+      } else {
+        drawPreset(lctx, W, H, image.preset);
+      }
+      if (EFFECT_FILTER[image.effect]) ctx.filter = EFFECT_FILTER[image.effect];
+      ctx.drawImage(layer, 0, 0);
+      ctx.filter = "none";
       ctx.globalAlpha = (image.veil ?? 35) / 100;
       ctx.fillStyle = image.paper || "#fbf7ec";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
     ctx.strokeStyle = image.ink || "#23201b";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+    ctx.lineWidth = Math.max(1, 2 * scale);
+    ctx.strokeRect(36 * scale, 36 * scale, W - 72 * scale, H - 72 * scale);
     ctx.fillStyle = image.ink || "#23201b";
-    const poem = finalText(record);
+    const poem = finalText(record) || "（完成版の候補がここに入ります）";
     const phrases = poem.split(/[\s　\n]+/).filter(Boolean);
     const longest = Math.max(...phrases.map((p) => p.length), 1);
+    const anchor = {
+      "center": [0.5, 0.5], "right": [0.72, 0.5], "left": [0.28, 0.5],
+      "top": [0.5, 0.34], "bottom": [0.5, 0.66]
+    }[image.layout] || [0.5, 0.5];
+    const ax = W * anchor[0], ay = H * anchor[1];
     if (image.orientation === "horizontal") {
-      const size = Math.min(72, Math.floor(1200 / Math.max(longest, 1)));
+      const size = Math.min(72, Math.floor(1200 / Math.max(longest, 1))) * scale;
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       phrases.forEach((phrase, i) => {
-        const y = canvas.height / 2 + (i - (phrases.length - 1) / 2) * size * 1.9;
-        ctx.fillText(phrase.split("").join(" "), canvas.width / 2, y);
+        const y = ay + (i - (phrases.length - 1) / 2) * size * 1.9;
+        ctx.fillText(phrase.split("").join(" "), ax, y);
       });
     } else {
-      const size = Math.min(76, Math.floor(680 / longest));
+      const size = Math.min(76, Math.floor(680 / longest)) * scale;
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const columnGap = size * 2.1;
-      const startX = canvas.width / 2 + ((phrases.length - 1) / 2) * columnGap;
+      const startX = ax + ((phrases.length - 1) / 2) * columnGap;
       phrases.forEach((phrase, column) => {
         const x = startX - column * columnGap;
         const chars = [...phrase];
         chars.forEach((ch, row) => {
-          const y = canvas.height / 2 + (row - (chars.length - 1) / 2) * size * 1.55;
+          const y = ay + (row - (chars.length - 1) / 2) * size * 1.55;
           ctx.fillText(ch, x, y);
         });
       });
     }
+    ctx.font = `${30 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+    ctx.textBaseline = "alphabetic";
     if (image.note) {
-      ctx.font = '30px "Hiragino Mincho ProN", "Yu Mincho", serif';
       ctx.textAlign = "left";
-      ctx.fillText(image.note, 72, canvas.height - 72);
+      ctx.fillText(image.note, 72 * scale, H - 72 * scale);
     }
+    if (image.credit) {
+      ctx.font = `${24 * scale}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.textAlign = "right";
+      ctx.fillText(image.credit, W - 72 * scale, H - 72 * scale);
+    }
+  }
+
+  async function makeImage(record) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600;
+    canvas.height = 900;
+    await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, record);
     return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  }
+
+  function draftRecord() {
+    const candidates = readCandidates();
+    const final = candidates.find((c) => c.isFinal) || candidates[0];
+    return {
+      candidates: candidates.map(({ id, text }) => ({ id, text })),
+      finalCandidateId: final ? final.id : "",
+      image: {
+        paper: fields.paper.value, ink: fields.ink.value,
+        orientation: fields.orientation.value, note: fields.note.value.trim(),
+        veil: Number(fields.veil.value), backgroundDataUrl,
+        preset: fields.preset.value, effect: fields.effect.value,
+        layout: fields.layout.value, fit: fields.fit.value,
+        posX: fields.posX.value, posY: fields.posY.value,
+        credit: fields.credit.value.trim()
+      }
+    };
+  }
+  let previewTimer = null;
+  function updatePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(async () => {
+      const canvas = document.getElementById("preview");
+      if (canvas) await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, draftRecord());
+    }, 120);
   }
 
   async function downloadImage(record) {
@@ -622,7 +853,15 @@
     fields.orientation.value = image.orientation || "vertical";
     fields.note.value = image.note || "";
     fields.veil.value = image.veil ?? 35;
+    fields.preset.value = image.preset || "";
+    fields.effect.value = image.effect || "";
+    fields.layout.value = image.layout || "center";
+    fields.fit.value = image.fit || "crop";
+    fields.posX.value = image.posX || "center";
+    fields.posY.value = image.posY || "center";
+    fields.credit.value = image.credit || "";
     backgroundDataUrl = image.backgroundDataUrl || "";
+    updatePreview();
     submitButton.textContent = "更新する";
     cancelButton.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -645,13 +884,17 @@
       canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
       backgroundDataUrl = canvas.toDataURL("image/jpeg", 0.82);
       URL.revokeObjectURL(url);
+      updatePreview();
     };
     img.src = url;
   });
   document.getElementById("clear-background").addEventListener("click", () => {
     backgroundDataUrl = "";
     fields.background.value = "";
+    updatePreview();
   });
+  form.addEventListener("input", updatePreview);
+  form.addEventListener("change", updatePreview);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -675,7 +918,14 @@
         orientation: fields.orientation.value,
         note: fields.note.value.trim(),
         veil: Number(fields.veil.value),
-        backgroundDataUrl
+        backgroundDataUrl,
+        preset: fields.preset.value,
+        effect: fields.effect.value,
+        layout: fields.layout.value,
+        fit: fields.fit.value,
+        posX: fields.posX.value,
+        posY: fields.posY.value,
+        credit: fields.credit.value.trim()
       },
       createdAt: existing?.createdAt || now,
       completedAt: fields.status.value === "完成" || fields.status.value === "提出済み"
@@ -712,6 +962,7 @@
 
   resetForm();
   render();
+  updatePreview();
 </script>
 </body>
 </html>
