@@ -225,6 +225,16 @@
             </select>
           </div>
           <div class="field">
+            <label for="ratio">画像の比率</label>
+            <select id="ratio">
+              <option value="16:9">横長 16:9</option>
+              <option value="4:3">横 4:3</option>
+              <option value="1:1">正方形 1:1</option>
+              <option value="3:4">縦 3:4</option>
+              <option value="1:2">短冊 1:2</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="layout">文字の配置</label>
             <select id="layout">
               <option value="center">中央</option>
@@ -321,6 +331,7 @@
     veil: document.getElementById("veil"),
     effect: document.getElementById("effect"),
     layout: document.getElementById("layout"),
+    ratio: document.getElementById("ratio"),
     fit: document.getElementById("fit"),
     posX: document.getElementById("pos-x"),
     posY: document.getElementById("pos-y"),
@@ -449,6 +460,8 @@
     box.className = "tanzaku";
     const image = record.image || {};
     box.style.backgroundColor = image.paper || "#fbf7ec";
+    const ratioSize = RATIO_SIZE[image.ratio] || RATIO_SIZE["16:9"];
+    box.style.aspectRatio = `${ratioSize[0]} / ${ratioSize[1]}`;
     if (image.backgroundDataUrl) {
       box.style.backgroundImage = `url(${image.backgroundDataUrl})`;
       const veil = document.createElement("div");
@@ -474,6 +487,10 @@
     return box;
   }
 
+  const RATIO_SIZE = {
+    "16:9": [1600, 900], "4:3": [1600, 1200], "1:1": [1400, 1400],
+    "3:4": [1200, 1600], "1:2": [800, 1600]
+  };
   const EFFECT_FILTER = {
     "grayscale": "grayscale(1)",
     "sepia": "sepia(0.85)",
@@ -484,7 +501,7 @@
 
   async function drawTanka(ctx, W, H, record) {
     const image = record.image || {};
-    const scale = W / 1600;
+    const scale = Math.min(W / 1600, H / 900);
     ctx.fillStyle = image.paper || "#fbf7ec";
     ctx.fillRect(0, 0, W, H);
     const hasBg = Boolean(image.backgroundDataUrl);
@@ -529,7 +546,7 @@
     }[image.layout] || [0.5, 0.5];
     const ax = W * anchor[0], ay = H * anchor[1];
     if (image.orientation === "horizontal") {
-      const size = Math.min(72, Math.floor(1200 / Math.max(longest, 1))) * scale;
+      const size = Math.min(Math.min(W, H) * 0.08, (W * 0.84) / (longest * 1.18), (H * 0.72) / Math.max(phrases.length * 1.9, 1));
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -538,7 +555,7 @@
         ctx.fillText(phrase.split("").join(" "), ax, y);
       });
     } else {
-      const size = Math.min(76, Math.floor(680 / longest)) * scale;
+      const size = Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1));
       ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -568,8 +585,9 @@
 
   async function makeImage(record) {
     const canvas = document.createElement("canvas");
-    canvas.width = 1600;
-    canvas.height = 900;
+    const [w, h] = RATIO_SIZE[(record.image || {}).ratio] || RATIO_SIZE["16:9"];
+    canvas.width = w;
+    canvas.height = h;
     await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, record);
     return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   }
@@ -585,7 +603,7 @@
         orientation: fields.orientation.value, note: fields.note.value.trim(),
         veil: Number(fields.veil.value), backgroundDataUrl,
         effect: fields.effect.value,
-        layout: fields.layout.value, fit: fields.fit.value,
+        layout: fields.layout.value, ratio: fields.ratio.value, fit: fields.fit.value,
         posX: fields.posX.value, posY: fields.posY.value,
         credit: fields.credit.value.trim()
       }
@@ -596,7 +614,12 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(async () => {
       const canvas = document.getElementById("preview");
-      if (canvas) await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, draftRecord());
+      if (!canvas) return;
+      const draft = draftRecord();
+      const [w, h] = RATIO_SIZE[draft.image.ratio] || RATIO_SIZE["16:9"];
+      canvas.width = Math.round(w / 2);
+      canvas.height = Math.round(h / 2);
+      await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, draft);
     }, 120);
   }
 
@@ -750,6 +773,7 @@
     fields.veil.value = image.veil ?? 35;
     fields.effect.value = image.effect || "";
     fields.layout.value = image.layout || "center";
+    fields.ratio.value = image.ratio || "16:9";
     fields.fit.value = image.fit || "crop";
     fields.posX.value = image.posX || "center";
     fields.posY.value = image.posY || "center";
@@ -815,6 +839,7 @@
         backgroundDataUrl,
         effect: fields.effect.value,
         layout: fields.layout.value,
+        ratio: fields.ratio.value,
         fit: fields.fit.value,
         posX: fields.posX.value,
         posY: fields.posY.value,
