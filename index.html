@@ -119,7 +119,7 @@
   .tanzaku {
     position: relative; overflow: hidden; border-radius: 4px;
     border: 1px solid var(--line);
-    aspect-ratio: 16 / 9; margin-bottom: 16px;
+    aspect-ratio: 1 / 2; margin-bottom: 16px;
     background-size: cover; background-position: center;
   }
   .tanzaku .veil { position: absolute; inset: 0; }
@@ -204,11 +204,9 @@
           <div class="field">
             <label for="ratio">画像の比率</label>
             <select id="ratio">
-              <option value="16:9">横長 16:9</option>
-              <option value="4:3">横 4:3</option>
-              <option value="1:1">正方形 1:1</option>
+              <option value="1:2" selected>短冊 1:2</option>
               <option value="3:4">縦 3:4</option>
-              <option value="1:2">短冊 1:2</option>
+              <option value="1:1">正方形 1:1</option>
             </select>
           </div>
         </div>
@@ -499,7 +497,7 @@
     box.className = "tanzaku";
     const image = record.image || {};
     box.style.backgroundColor = image.paper || "#fbf7ec";
-    const ratioSize = RATIO_SIZE[image.ratio] || RATIO_SIZE["16:9"];
+    const ratioSize = RATIO_SIZE[image.ratio] || RATIO_SIZE["1:2"];
     box.style.aspectRatio = `${ratioSize[0]} / ${ratioSize[1]}`;
     if (image.backgroundDataUrl) {
       box.style.backgroundImage = `url(${image.backgroundDataUrl})`;
@@ -527,8 +525,7 @@
   }
 
   const RATIO_SIZE = {
-    "16:9": [1600, 900], "4:3": [1600, 1200], "1:1": [1400, 1400],
-    "3:4": [1200, 1600], "1:2": [800, 1600]
+    "1:1": [1400, 1400], "3:4": [1200, 1600], "1:2": [800, 1600]
   };
   const EFFECT_FILTER = {
     "grayscale": "grayscale(1)",
@@ -624,7 +621,7 @@
 
   async function makeImage(record) {
     const canvas = document.createElement("canvas");
-    const [w, h] = RATIO_SIZE[(record.image || {}).ratio] || RATIO_SIZE["16:9"];
+    const [w, h] = RATIO_SIZE[(record.image || {}).ratio] || RATIO_SIZE["1:2"];
     canvas.width = w;
     canvas.height = h;
     await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, record);
@@ -655,7 +652,7 @@
       const canvas = document.getElementById("preview");
       if (!canvas) return;
       const draft = draftRecord();
-      const [w, h] = RATIO_SIZE[draft.image.ratio] || RATIO_SIZE["16:9"];
+      const [w, h] = RATIO_SIZE[draft.image.ratio] || RATIO_SIZE["1:2"];
       canvas.width = Math.round(w / 2);
       canvas.height = Math.round(h / 2);
       await drawTanka(canvas.getContext("2d"), canvas.width, canvas.height, draft);
@@ -839,7 +836,7 @@
     fields.veil.value = image.veil ?? 35;
     fields.effect.value = image.effect || "";
     fields.layout.value = image.layout || "center";
-    fields.ratio.value = image.ratio || "16:9";
+    fields.ratio.value = RATIO_SIZE[image.ratio] ? image.ratio : "1:2";
     fields.fit.value = image.fit || "crop";
     fields.posX.value = image.posX || "center";
     fields.posY.value = image.posY || "center";
