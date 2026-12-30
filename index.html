@@ -613,7 +613,14 @@
       phrases.forEach((phrase, column) => {
         const x = startX - column * columnGap;
         const chars = [...phrase];
-        const rotateChars = "（）「」『』【】〔〕〈〉《》［］｛｝ー…‥〜～";
+        const rotateChars = "ー…‥〜～";
+        const verticalForms = {
+          "（": "︵", "）": "︶", "「": "﹁", "」": "﹂",
+          "『": "﹃", "』": "﹄", "【": "︻", "】": "︼",
+          "〔": "︹", "〕": "︺", "〈": "︿", "〉": "﹀",
+          "《": "︽", "》": "︾", "［": "﹇", "］": "﹈",
+          "｛": "︷", "｝": "︸"
+        };
         chars.forEach((ch, row) => {
           const y = ay + (row - (chars.length - 1) / 2) * size * 1.55;
           if (ch === " " || ch === "　") {
@@ -625,7 +632,7 @@
             ctx.fillText(ch, 0, 0);
             ctx.restore();
           } else {
-            ctx.fillText(ch, x, y);
+            ctx.fillText(verticalForms[ch] || ch, x, y);
           }
         });
       });
