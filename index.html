@@ -733,18 +733,24 @@
     }, 120);
   }
 
+  function imageFileName() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    return `tanka-${stamp}.png`;
+  }
   async function downloadImage(record) {
     const blob = await makeImage(record);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "tanka.png";
+    a.download = imageFileName();
     a.click();
     URL.revokeObjectURL(url);
   }
   async function shareImage(record) {
     const blob = await makeImage(record);
-    const file = new File([blob], "tanka.png", { type: "image/png" });
+    const file = new File([blob], imageFileName(), { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], text: finalText(record) });
     } else {
