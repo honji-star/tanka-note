@@ -621,10 +621,29 @@
           "《": "︽", "》": "︾", "［": "﹇", "］": "﹈",
           "｛": "︷", "｝": "︸",
           "(": "︵", ")": "︶", "[": "﹇", "]": "﹈",
-          "{": "︷", "}": "︸", "<": "︿", ">": "﹀"
+          "{": "︷", "}": "︸", "<": "︿", ">": "﹀",
+          "：": "︓", "；": "︔", ":": "︓", ";": "︔"
         };
+        // 縦書きの句読点は、前の字に寄せて右上に置く。
+        // 横書き字形のまま中央に置くと左下に寄って見えるため、字形の位置も移す。
+        const punctOffset = {
+          "、": [0.48, -0.34], "。": [0.48, -0.34],
+          "，": [0.48, -0.34], "．": [0.48, -0.34],
+          ",": [0.24, -0.34], ".": [0.24, -0.34],
+          "､": [0.36, -0.34], "｡": [0.36, -0.34]
+        };
+        const positions = [];
+        let cursor = 0;
+        chars.forEach((ch, i) => {
+          if (i > 0) {
+            const prev = chars[i - 1];
+            cursor += punctOffset[ch] ? 1.08 : punctOffset[prev] ? 1.28 : 1.55;
+          }
+          positions.push(cursor);
+        });
+        const span = positions.length ? positions[positions.length - 1] : 0;
         chars.forEach((ch, row) => {
-          const y = ay + (row - (chars.length - 1) / 2) * size * 1.55;
+          const y = ay + (positions[row] - span / 2) * size;
           if (ch === " " || ch === "　") {
             // 空白は空きとして扱う
           } else if (rotateChars.includes(ch)) {
@@ -633,6 +652,9 @@
             ctx.rotate(Math.PI / 2);
             ctx.fillText(ch, 0, 0);
             ctx.restore();
+          } else if (punctOffset[ch]) {
+            const [dx, dy] = punctOffset[ch];
+            ctx.fillText(ch, x + dx * size, y + dy * size);
           } else {
             ctx.fillText(verticalForms[ch] || ch, x, y);
           }
