@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>短歌記録</title>
 <meta name="description" content="候補を並べて推敲し、短冊画像として残せる個人用短歌ノート">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol&family=Klee+One&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho&display=swap" rel="stylesheet">
 <style>
   :root {
     --paper: #f7f3ea;
@@ -213,6 +216,20 @@
               <option value="1:1">正方形 1:1</option>
             </select>
           </div>
+          <div class="field">
+            <label for="font">フォント</label>
+            <select id="font">
+              <option value="mincho" selected>明朝（いまの）</option>
+              <option value="shippori">しっぽり明朝</option>
+              <option value="zen-old">禅オールド明朝</option>
+              <option value="kaisei">解星デコール</option>
+              <option value="yuji">佑字 肅（筆文字）</option>
+              <option value="klee">クレー One（手書き風）</option>
+              <option value="rounded">丸ゴシック</option>
+              <option value="gothic">ゴシック</option>
+            </select>
+            <p class="hint">選ぶと配置プレビューに反映されます</p>
+          </div>
         </div>
         <div class="row">
           <div class="field">
@@ -381,6 +398,7 @@
     effect: document.getElementById("effect"),
     layout: document.getElementById("layout"),
     ratio: document.getElementById("ratio"),
+    font: document.getElementById("font"),
     fontScale: document.getElementById("font-scale"),
     subScale: document.getElementById("sub-scale"),
     fit: document.getElementById("fit"),
@@ -506,6 +524,20 @@
     if (typeof updatePreview === "function") updatePreview();
   }
 
+  const FONT_FAMILIES = {
+    "mincho": ['"Hiragino Mincho ProN"', '"Hiragino Mincho ProN", "Yu Mincho", serif'],
+    "shippori": ['"Shippori Mincho"', '"Shippori Mincho", "Hiragino Mincho ProN", serif'],
+    "zen-old": ['"Zen Old Mincho"', '"Zen Old Mincho", "Hiragino Mincho ProN", serif'],
+    "kaisei": ['"Kaisei Decol"', '"Kaisei Decol", "Hiragino Mincho ProN", serif'],
+    "yuji": ['"Yuji Syuku"', '"Yuji Syuku", "Hiragino Mincho ProN", serif'],
+    "klee": ['"Klee One"', '"Klee One", "Hiragino Mincho ProN", serif'],
+    "rounded": ['"M PLUS Rounded 1c"', '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif'],
+    "gothic": ['"Zen Kaku Gothic New"', '"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif']
+  };
+  function fontStack(key) {
+    return (FONT_FAMILIES[key] || FONT_FAMILIES.mincho)[1];
+  }
+
   function tanzakuPreview(record) {
     const box = document.createElement("div");
     box.className = "tanzaku";
@@ -524,6 +556,7 @@
     const text = document.createElement("div");
     text.className = "text " + (image.orientation === "horizontal" ? "horizontal" : "vertical");
     text.style.color = image.ink || "#23201b";
+    text.style.fontFamily = fontStack(image.font);
     const poem = finalText(record);
     text.style.fontSize = poem.length > 40 ? "18px" : "24px";
     text.textContent = poem;
@@ -551,6 +584,14 @@
 
   async function drawTanka(ctx, W, H, record) {
     const image = record.image || {};
+    const fontFamily = fontStack(image.font);
+    const loadName = (FONT_FAMILIES[image.font] || FONT_FAMILIES.mincho)[0];
+    try {
+      await Promise.race([
+        document.fonts.load(`100px ${loadName}`),
+        new Promise((resolve) => setTimeout(resolve, 3000))
+      ]);
+    } catch { /* 読み込めなければ代替フォントで描く */ }
     const scale = Math.min(W / 1600, H / 900);
     ctx.fillStyle = image.paper || "#ffffff";
     ctx.fillRect(0, 0, W, H);
@@ -597,7 +638,7 @@
         Math.min(Math.min(W, H) * 0.08, (W * 0.84) / (longest * 1.18), (H * 0.72) / Math.max(phrases.length * 1.9, 1)) * ((image.fontScale ?? 100) / 100),
         (W * 0.92) / (longest * 1.18), (H * 0.86) / Math.max(phrases.length * 1.9, 1)
       );
-      ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${size}px ${fontFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       phrases.forEach((phrase, i) => {
@@ -609,7 +650,7 @@
         Math.min(Math.min(W, H) * 0.085, (H * 0.74) / (longest * 1.55), (W * 0.42) / Math.max(phrases.length, 1)) * ((image.fontScale ?? 100) / 100),
         (H * 0.88) / (longest * 1.55), (W * 0.92) / (Math.max(phrases.length, 1) * 2.1)
       );
-      ctx.font = `${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${size}px ${fontFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const columnGap = size * 2.1;
@@ -673,19 +714,19 @@
     if ((record.labels || []).length) bottomLines.push(record.labels.map((l) => `#${l}`).join("　"));
     ctx.textBaseline = "alphabetic";
     if (bottomLines.length) {
-      ctx.font = `${subSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${subSize}px ${fontFamily}`;
       ctx.textAlign = "center";
       bottomLines.forEach((line, i) => {
         ctx.fillText(line, W / 2, H - margin - (bottomLines.length - 1 - i) * subSize * 1.6);
       });
     }
     if (image.note) {
-      ctx.font = `${subSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${subSize}px ${fontFamily}`;
       ctx.textAlign = "left";
       ctx.fillText(image.note, margin, H - margin);
     }
     if (image.credit) {
-      ctx.font = `${base * 0.034}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      ctx.font = `${base * 0.034}px ${fontFamily}`;
       ctx.textAlign = "right";
       ctx.fillText(image.credit, W - margin, H - margin);
     }
@@ -713,7 +754,7 @@
         orientation: fields.orientation.value,
         veil: Number(fields.veil.value), backgroundDataUrl,
         effect: fields.effect.value,
-        layout: fields.layout.value, ratio: fields.ratio.value, fontScale: Number(fields.fontScale.value), subScale: Number(fields.subScale.value), fit: fields.fit.value,
+        layout: fields.layout.value, ratio: fields.ratio.value, font: fields.font.value, fontScale: Number(fields.fontScale.value), subScale: Number(fields.subScale.value), fit: fields.fit.value,
         posX: fields.posX.value, posY: fields.posY.value,
         credit: fields.credit.value.trim()
       }
@@ -916,6 +957,7 @@
     fields.effect.value = image.effect || "";
     fields.layout.value = image.layout || "center";
     fields.ratio.value = RATIO_SIZE[image.ratio] ? image.ratio : "1:2";
+    fields.font.value = FONT_FAMILIES[image.font] ? image.font : "mincho";
     fields.fontScale.value = image.fontScale ?? 100;
     document.getElementById("font-scale-value").textContent = fields.fontScale.value;
     fields.subScale.value = image.subScale ?? 100;
@@ -991,6 +1033,7 @@
         effect: fields.effect.value,
         layout: fields.layout.value,
         ratio: fields.ratio.value,
+        font: fields.font.value,
         fontScale: Number(fields.fontScale.value),
         subScale: Number(fields.subScale.value),
         fit: fields.fit.value,
