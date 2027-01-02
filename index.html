@@ -7,7 +7,7 @@
 <meta name="description" content="候補を並べて推敲し、短冊画像として残せる個人用短歌ノート">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol&family=Klee+One&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Kaisei+Decol&family=Klee+One&family=M+PLUS+Rounded+1c:wght@400;700&family=Shippori+Mincho:wght@400;700&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho&display=swap" rel="stylesheet">
 <style>
   :root {
     --paper: #f7f3ea;
@@ -227,6 +227,7 @@
               <option value="klee">クレー One（手書き風）</option>
               <option value="rounded">丸ゴシック</option>
               <option value="gothic">ゴシック</option>
+              <option value="biz-udp">BIZ UDPゴシック</option>
             </select>
             <p class="hint">選ぶと配置プレビューに反映されます</p>
           </div>
@@ -532,7 +533,8 @@
     "yuji": ['"Yuji Syuku"', '"Yuji Syuku", "Hiragino Mincho ProN", serif'],
     "klee": ['"Klee One"', '"Klee One", "Hiragino Mincho ProN", serif'],
     "rounded": ['"M PLUS Rounded 1c"', '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif'],
-    "gothic": ['"Zen Kaku Gothic New"', '"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif']
+    "gothic": ['"Zen Kaku Gothic New"', '"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif'],
+    "biz-udp": ['"BIZ UDPGothic"', '"BIZ UDPGothic", "Hiragino Kaku Gothic ProN", sans-serif']
   };
   function fontStack(key) {
     return (FONT_FAMILIES[key] || FONT_FAMILIES.mincho)[1];
